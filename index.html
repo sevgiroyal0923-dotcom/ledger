@@ -1564,7 +1564,7 @@ $('#mask').addEventListener('click', function(e){ if(e.target.id === 'mask') clo
 function openName(){
   openModal({
     title:'设置昵称',
-    html:'<input class="txt" id="modalInput" type="text" maxlength="12" placeholder="例如 Mona" value="' + esc(state.owner || '') + '">' +
+    html:'<input class="txt" id="modalInput" type="text" maxlength="12" placeholder="输入你的昵称" value="' + esc(state.owner || '') + '">' +
          '<p class="hint">只保存在这台手机的本地数据里，不会写进公开的网页代码。</p>',
     onOk: function(){
       var v = ($('#modalInput').value || '').trim().slice(0, 12);
