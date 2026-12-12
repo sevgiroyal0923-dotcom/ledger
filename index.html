@@ -608,6 +608,7 @@ textarea.txt{resize:vertical;min-height:96px;line-height:1.6;font-size:16px}
           <div><b id="meDays">0</b><span>记账天数</span></div>
           <div><b id="meMonths">0</b><span>记账月份</span></div>
         </div>
+        <button class="btn ghost" id="editNameBtn" style="margin-top:12px">设置昵称</button>
       </div>
 
       <div class="card">
@@ -685,7 +686,6 @@ textarea.txt{resize:vertical;min-height:96px;line-height:1.6;font-size:16px}
 'use strict';
 
 /* ============ 数据字典 ============ */
-const OWNER = '';
 const KEY = 'moneyWorkbenchV3';
 const OLD_KEYS = ['moneyWorkbenchV2','moneyWorkbenchV1'];
 
@@ -778,7 +778,7 @@ function level(spent, budget){
 function defaultState(){
   return {
     cash:0, savings:0, transactions:[],
-    budget:0, savingsGoal:0, catBudgets:{}, rules:[],
+    budget:0, savingsGoal:0, catBudgets:{}, rules:[], owner:'',
     theme:'peach',
     pets:{ moli:{budget:300}, shiba:{budget:300} }
   };
@@ -810,6 +810,7 @@ function loadState(){
         savingsGoal: Number(s.savingsGoal) || 0,
         catBudgets: s.catBudgets && typeof s.catBudgets === 'object' ? s.catBudgets : {},
         rules: Array.isArray(s.rules) ? s.rules : [],
+        owner: typeof s.owner === 'string' ? s.owner : '',
         theme: s.theme || 'peach',
         pets: Object.assign({}, base.pets, s.pets || {})
       };
@@ -826,6 +827,7 @@ function loadState(){
           savingsGoal: 0,
           catBudgets: {},
           rules: [],
+          owner: '',
           theme: o.theme || 'peach',
           pets: Object.assign({}, base.pets, o.pets || {})
         };
@@ -957,7 +959,8 @@ function renderGreeting(){
   var now = new Date(), h = now.getHours();
   var greet = h < 5 ? '夜深了' : h < 11 ? '早安' : h < 13 ? '中午好' : h < 18 ? '下午好' : h < 23 ? '晚上好' : '夜深了';
   var week = ['周日','周一','周二','周三','周四','周五','周六'][now.getDay()];
-  $('#greeting').innerHTML = greet + '<small>，今天也要好好记一笔</small>';
+  var name = (state.owner || '').trim();
+  $('#greeting').innerHTML = greet + (name ? '<small>，' + esc(name) + '</small>' : '<small>，今天也要好好记一笔</small>');
   $('#todayText').textContent = (now.getMonth()+1) + '月' + now.getDate() + '日 ' + week + ' · 今天也要好好记账哦';
 }
 
@@ -1237,7 +1240,8 @@ function renderMe(){
   txs.forEach(function(t){ if(t.date) dates[t.date] = 1; });
   var months = {};
   Object.keys(dates).forEach(function(d){ months[d.slice(0,7)] = 1; });
-  $('#ownerName').textContent = '我的小账本';
+  var owner = (state.owner || '').trim();
+  $('#ownerName').textContent = owner ? owner + ' 的小账本' : '我的小账本';
   $('#meCount').textContent = txs.length;
   $('#meDays').textContent = Object.keys(dates).length;
   $('#meMonths').textContent = Object.keys(months).length;
@@ -1556,6 +1560,20 @@ $('#modalOk').addEventListener('click', function(){
   closeModal();
 });
 $('#mask').addEventListener('click', function(e){ if(e.target.id === 'mask') closeModal(); });
+
+function openName(){
+  openModal({
+    title:'设置昵称',
+    html:'<input class="txt" id="modalInput" type="text" maxlength="12" placeholder="例如 Mona" value="' + esc(state.owner || '') + '">' +
+         '<p class="hint">只保存在这台手机的本地数据里，不会写进公开的网页代码。</p>',
+    onOk: function(){
+      var v = ($('#modalInput').value || '').trim().slice(0, 12);
+      state.owner = v;
+      save();
+      toast(v ? '昵称已更新 ♡' : '已恢复默认称呼');
+    }
+  });
+}
 
 function openBudget(){
   openModal({
@@ -1946,6 +1964,7 @@ $('#quickSaveGo').addEventListener('click', function(){
 });
 $('#quickWithdraw').addEventListener('click', openWithdraw);
 $('#quickBudget').addEventListener('click', openBudget);
+$('#editNameBtn').addEventListener('click', openName);
 $('#editBudgetBtn').addEventListener('click', openBudget);
 $('#editCatBudgetBtn').addEventListener('click', openCatBudgets);
 $('#adjustCash').addEventListener('click', function(){ openAdjust('cash'); });
@@ -2084,7 +2103,7 @@ $('#exportData').addEventListener('click', function(){
   var blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
   var a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = '我的账本备份_' + todayISO() + '.json';
+  a.download = ((state.owner || '我的').trim()) + '的账本备份_' + todayISO() + '.json';
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -2109,6 +2128,7 @@ $('#importFile').addEventListener('change', function(e){
         savingsGoal: Number(data.savingsGoal) || 0,
         catBudgets: data.catBudgets && typeof data.catBudgets === 'object' ? data.catBudgets : {},
         rules: Array.isArray(data.rules) ? data.rules : [],
+        owner: typeof data.owner === 'string' ? data.owner : '',
         pets: Object.assign({}, base.pets, data.pets || {}),
         transactions: data.transactions.map(migrateTx)
       });
